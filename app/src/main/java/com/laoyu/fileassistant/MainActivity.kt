@@ -291,15 +291,24 @@ fun NewFilesTab() {
         )
     }
 
-    // 本页只在「下拉刷新 / 顶部刷新按钮 / Shizuku 变化」时重扫。
-    // 不监听 fileChangeEpoch：后台扫描或其他页的文件变动不会打断当前页（用户要求：除非下拉，否则不自动刷新）。
-    LaunchedEffect(refreshed, shizukuEpoch, pullRefreshEpoch) {
+    // 本页在「下拉刷新 / 顶部刷新 / Shizuku 变化 / 后台扫描补充完成」时重扫。
+    // 不监听 fileChangeEpoch：其他页的文件变动不会打断当前页（用户要求）。
+    // backgroundReadyEpoch 只在后台全量/私有扫描完成时触发，解决「诊断行写完成但列表仍空」。
+    val bgReadySnapshot = remember { mutableIntStateOf(backgroundReadyEpoch) }
+    LaunchedEffect(refreshed, shizukuEpoch, pullRefreshEpoch, backgroundReadyEpoch, selectionMode, searching) {
+        if (searching || selectionMode) return@LaunchedEffect  // 搜索中/多选中不打断
+        val bgJustReady = bgReadySnapshot.intValue != backgroundReadyEpoch
+        bgReadySnapshot.intValue = backgroundReadyEpoch
         if (firstRun) {
             firstRun = false
             cachedNewFiles?.let { files = it; loading = false; return@LaunchedEffect }
         }
+        // 后台刚补充完数据：缓存已被清，必须真正重扫，不能再吃旧缓存
+        if (!bgJustReady && cachedNewFiles != null) {
+            files = cachedNewFiles!!; loading = false; return@LaunchedEffect
+        }
         loading = true
-        val result = scanCached(context)  // 已含系统索引 + Shizuku 私有目录两级结果
+        val result = scanCached(context)  // 已含系统索引 + 全量FS + Shizuku 私有目录结果
         privateCount = result.count { it.source == "微信" || it.source == "QQ" }
         cachedNewFiles = result
         files = result
@@ -459,14 +468,32 @@ fun NewFilesTab() {
                 4 -> "大小↓"; 5 -> "大小↑"; 6 -> "类型"; else -> "时间↓"
             }
             val scopeLabel = when (timeWindow) { 1 -> "今天"; 7 -> "近7天"; 30 -> "近30天"; else -> "全部" }
-            Text("${scopeLabel}新增 ${shown.size} 个文件 · ${if (grouped) "按来源分组" else sortLabel}",
-                fontSize = 11.sp, color = GreySub, modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp))
+            val listStillScanning = fsFullScanRunning || privateScanRunning ||
+                (ShizukuRepo.state(context).usable && cachedPrivate == null) || cachedFsFull == null
+            Text("${scopeLabel}新增 ${shown.size} 个文件${if (listStillScanning) " · 后台扫描中…" else ""} · ${if (grouped) "按来源分组" else sortLabel}",
+                fontSize = 11.sp, color = if (listStillScanning) BlueMain else GreySub,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp))
             if (grouped) {
                 GroupedFilesList(shown) { f -> openFile(context, File(f.path)) }
             } else {
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
                     items(shown, key = { it.path }) { f -> FileRow(f) { openFile(context, File(f.path)) } }
-                    if (shown.isEmpty()) item { EmptyHint("没有匹配的文件") }
+                    if (shown.isEmpty()) item {
+                        val stillScanning = fsFullScanRunning || privateScanRunning ||
+                            (ShizukuRepo.state(context).usable && cachedPrivate == null) || cachedFsFull == null
+                        if (stillScanning) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 48.dp)) {
+                                LoadingIndicator()
+                                Spacer(Modifier.height(12.dp))
+                                Text("还在扫描手机文件…", color = GreySub, fontSize = 14.sp)
+                                Spacer(Modifier.height(4.dp))
+                                Text("稍等片刻，找到的文件会自动出现", color = GreySub, fontSize = 12.sp)
+                            }
+                        } else {
+                            EmptyHint("这个时间范围内没有新文件")
+                        }
+                    }
                 }
             }
         }

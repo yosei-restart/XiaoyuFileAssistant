@@ -135,6 +135,11 @@ fun notifyFileChanged() {
 // 这样后台扫描/其他页文件变动都不会打断当前页（用户要求：本页除非下拉，否则不自动刷新）
 var pullRefreshEpoch by mutableIntStateOf(0)
 
+// 后台扫描补充完成计数：全量FS/私有目录扫描完成后 +1。
+// 与 fileChangeEpoch 区分：这是「后台首次补全数据」，不是用户操作引起的变动。
+// 最新文件页监听它补一次刷新，解决「诊断行写后台完成但列表仍空」的错位。
+var backgroundReadyEpoch by mutableIntStateOf(0)
+
 // 全局扫描缓存：切页签不重复扫描。文件变动后调 invalidateFileCache()。
 var cachedScan: List<FileItem>? = null
 var cachedNewFiles: List<FileItem>? = null   // 新文件页最终结果（含私有目录），切页不走重复扫描
@@ -206,6 +211,7 @@ fun startFullScanIfNeeded(context: Context) {
         cachedNewFiles = null
         scanDiag = "全量FS${result.size}个(${cost}ms) 权威 · 私有${cachedPrivate?.size ?: 0} · 共${(result + (cachedPrivate ?: emptyList())).distinctBy { it.path }.size}文件"
         fileChangeEpoch++   // 触发各页重扫合并
+        backgroundReadyEpoch++   // 通知最新文件页补一次刷新
     }
 }
 
@@ -226,6 +232,7 @@ fun startPrivateScanIfNeeded(context: Context) {
         scanDiag = "${if (base > 0) "全量FS$base" else "系统索引已缓存"} · 私有目录${cost}ms(${result.size}) · 后台补充完成"
         privateScanEpoch++          // 各页 LaunchedEffect 监听此值重扫合并
         fileChangeEpoch++
+        backgroundReadyEpoch++      // 通知最新文件页补一次刷新
     }
 }
 
