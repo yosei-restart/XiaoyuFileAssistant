@@ -3,6 +3,13 @@
 
 package com.laoyu.fileassistant
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import android.content.Context
 import android.content.Intent
 import android.graphics.BitmapFactory
@@ -20,6 +27,7 @@ import android.widget.VideoView
 import android.media.MediaPlayer
 import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
@@ -44,6 +52,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -937,16 +946,163 @@ fun TimingLine(page: String) {
     }
 }
 
-// ---------- 统一加载动画：转圈 + 文字，避免只显示一个点难辨认 ----------
+// ---------- 统一加载动画：呼吸文字 + 跑马点 + 转圈，一眼就能看出"还在动" ----------
+// 用户反馈：静态灰字"加载中"很难被发现。改成持续呼吸(明暗伸缩) + 三个点依次亮灭，
+// 即使不细读文字，余光也能看到它在动。
+
+/** 三个依次亮灭的圆点，营造"正在运行"的动感 */
+@Composable
+fun LoadingDots(color: Color = BlueMain, dotSize: androidx.compose.ui.unit.Dp = 7.dp) {
+    val t = rememberInfiniteTransition(label = "loadingDots")
+    Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+        repeat(3) { i ->
+            val alpha by t.animateFloat(
+                initialValue = 0.2f, targetValue = 1f,
+                animationSpec = infiniteRepeatable(
+                    // 三个点周期略有差异，相位自然错开，一直往复、不同步 = 跑马灯效果
+                    animation = tween(360 + i * 130, easing = FastOutSlowInEasing),
+                    repeatMode = RepeatMode.Reverse
+                ), label = "dot$i"
+            )
+            Box(Modifier.size(dotSize).clip(CircleShape).background(color.copy(alpha = alpha)))
+        }
+    }
+}
+
+/** 呼吸动画的强调文字：透明度在 0.5~1 之间来回，配合圆点非常显眼 */
+@Composable
+fun BreathingText(
+    text: String,
+    color: Color = BlueMain,
+    fontSize: androidx.compose.ui.unit.TextUnit = 14.sp,
+    fontWeight: FontWeight = FontWeight.Bold,
+    modifier: Modifier = Modifier
+) {
+    val t = rememberInfiniteTransition(label = "breatheText")
+    val alpha by t.animateFloat(
+        initialValue = 0.5f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(900, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ), label = "alpha"
+    )
+    Text(text, fontSize = fontSize, color = color.copy(alpha = alpha), fontWeight = fontWeight,
+        modifier = modifier)
+}
 
 @Composable
 fun LoadingIndicator(label: String = "加载中…") {
     Column(horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center) {
         CircularProgressIndicator(color = BlueMain, strokeWidth = 3.dp,
-            modifier = Modifier.size(36.dp))
+            modifier = Modifier.size(40.dp))
+        Spacer(Modifier.height(12.dp))
+        Row(verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center) {
+            BreathingText(text = label, fontSize = 15.sp)
+            Spacer(Modifier.width(8.dp))
+            LoadingDots()
+        }
+    }
+}
+
+/** 醒目扫描提示条：浅蓝底 + 进度条 + 呼吸文字 + 跑马点，放在列表顶部/空态，绝不会被忽略 */
+@Composable
+fun ScanningBanner(text: String, detail: String? = null) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+        .background(BlueLight, RoundedCornerShape(12.dp))
+        .padding(horizontal = 14.dp, vertical = 12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            CircularProgressIndicator(color = BlueMain, strokeWidth = 3.dp,
+                modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(12.dp))
+            Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                BreathingText(text = text, fontSize = 15.sp)
+                Spacer(Modifier.width(8.dp))
+                LoadingDots()
+            }
+        }
         Spacer(Modifier.height(10.dp))
-        Text(label, fontSize = 12.sp, color = GreySub)
+        LinearProgressIndicator(
+            Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)),
+            color = BlueMain, trackColor = Color.White
+        )
+        if (detail != null) {
+            Spacer(Modifier.height(6.dp))
+            Text(detail, fontSize = 12.sp, color = GreySub)
+        }
+    }
+}
+
+/**
+ * 常驻扫描角标：只要后台还在扫，就一直挂在列表顶部，绝不"一闪而过"。
+ * 扫描标志是普通 var（非状态），用 400ms 轮询快照驱动重组。
+ */
+@Composable
+fun PersistentScanBadge() {
+    var scanning by remember { mutableStateOf(fsFullScanRunning || privateScanRunning) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            scanning = fsFullScanRunning || privateScanRunning
+            delay(400)
+        }
+    }
+    if (!scanning) return
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+        .background(BlueLight, RoundedCornerShape(10.dp))
+        .padding(horizontal = 12.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        CircularProgressIndicator(color = BlueMain, strokeWidth = 2.dp,
+            modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(10.dp))
+        BreathingText("后台扫描中 · 文件会不断出现", color = BlueMain, fontSize = 13.sp,
+            modifier = Modifier.weight(1f))
+        Spacer(Modifier.width(8.dp))
+        LoadingDots()
+    }
+}
+
+/** 全屏醒目扫描动画：大面积呼吸底色 + 大转圈 + 脉冲圆 + 横向扫光条，余光都能看出在动 */
+@Composable
+fun FullScreenScanning(text: String = "正在扫描手机文件", detail: String? = null) {
+    val t = rememberInfiniteTransition(label = "fullScan")
+    val pulse by t.animateFloat(          // 圆点脉冲放大缩小
+        initialValue = 0.85f, targetValue = 1.15f,
+        animationSpec = infiniteRepeatable(tween(650, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "pulse")
+    val sweep by t.animateFloat(          // 扫光条从左到右循环
+        initialValue = -1f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(1500, easing = LinearEasing), RepeatMode.Restart),
+        label = "sweep")
+    Box(Modifier.fillMaxSize().background(BlueLight), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.padding(32.dp)) {
+            Box(contentAlignment = Alignment.Center) {
+                // 外层大转圈（旋转 = 明确的"在动"信号）
+                CircularProgressIndicator(color = BlueMain.copy(alpha = 0.25f), strokeWidth = 8.dp,
+                    modifier = Modifier.size(110.dp))
+                // 内层脉冲圆（放大缩小）
+                Box(Modifier.size(74.dp).graphicsLayer { scaleX = pulse; scaleY = pulse }
+                    .clip(CircleShape).background(BlueMain))
+                Text("🔍", fontSize = 34.sp)
+            }
+            Spacer(Modifier.height(30.dp))
+            Text(text, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = BlueMain)
+            Spacer(Modifier.height(12.dp))
+            LoadingDots(color = BlueMain, dotSize = 12.dp)
+            if (detail != null) {
+                Spacer(Modifier.height(16.dp))
+                Text(detail, fontSize = 13.sp, color = InkDark.copy(alpha = 0.7f))
+            }
+            Spacer(Modifier.height(26.dp))
+            // 横向扫光条
+            Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp))
+                .background(BlueMain.copy(alpha = 0.15f))) {
+                Box(Modifier.fillMaxWidth(0.35f).height(6.dp).clip(RoundedCornerShape(3.dp))
+                    .background(BlueMain)
+                    .graphicsLayer { translationX = sweep * size.width * 1.85f })
+            }
+        }
     }
 }
 

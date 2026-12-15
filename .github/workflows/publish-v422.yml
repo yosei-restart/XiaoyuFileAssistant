@@ -1,0 +1,37 @@
+name: Publish v4.22 Release
+
+# 北京时间 2026-12-16 20:00 = UTC 12:00
+# GitHub 服务器执行，无需本地电脑开机
+on:
+  schedule:
+    - cron: '0 12 16 12 *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Guard scheduled date
+        id: guard
+        if: github.event_name == 'schedule'
+        run: |
+          today=$(date -u +%Y-%m-%d)
+          if [ "$today" = "2026-12-16" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+            echo "Scheduled date matches 2026-12-16."
+          else
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            echo "Skip: today is $today, not 2026-12-16."
+          fi
+
+      - name: Publish release
+        if: github.event_name == 'workflow_dispatch' || steps.guard.outputs.ok == 'true'
+        run: |
+          # 草稿状态按 tag 查不到，直接用 release id 发布
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/483536329" -f draft=false
+          echo "Release v4.22 published."
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

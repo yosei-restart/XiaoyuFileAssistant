@@ -420,16 +420,16 @@ fun NewFilesTab() {
             FileKind.entries.forEach { k -> KindChip(k, filter == k) { filter = k } }
         }
 
+        // 常驻扫描角标：后台扫描期间一直在，不再依赖一闪而过的全屏动画
+        PersistentScanBadge()
+
         if (searching) {
             // ===== 实时搜索模式：边扫边追加，带进度条，扫完才完整 =====
             if (searchScanning) {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
-                    LinearProgressIndicator(Modifier.fillMaxWidth().height(4.dp), color = BlueMain,
-                        trackColor = BlueLight)
-                    Spacer(Modifier.height(4.dp))
-                    Text("正在扫描全机文件… 已扫描 $searchVisited 个目录，找到 ${searchResults.size} 个",
-                        fontSize = 11.sp, color = GreySub)
-                }
+                ScanningBanner(
+                    text = "正在全盘扫描文件",
+                    detail = "已扫描 $searchVisited 个目录 · 找到 ${searchResults.size} 个 · 结果会一个个冒出来"
+                )
             } else if (searchDone) {
                 Text("搜索完成 · 找到 ${searchResults.size} 个文件",
                     fontSize = 11.sp, color = GreySub,
@@ -440,13 +440,7 @@ fun NewFilesTab() {
                 if (searchDone && searchResults.isEmpty()) item { EmptyHint("没有找到匹配的文件") }
             }
         } else if (loading) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    LoadingIndicator()
-                    Spacer(Modifier.height(12.dp))
-                    Text("正在扫描全机文件…", color = GreySub, fontSize = 14.sp)
-                }
-            }
+            FullScreenScanning("正在扫描全机文件", "正在读取系统索引与手机存储，稍等片刻")
         } else {
             val cutoff = if (timeWindow == 0) 0L else
                 System.currentTimeMillis() - timeWindow * 24L * 60 * 60 * 1000
@@ -470,8 +464,8 @@ fun NewFilesTab() {
             val scopeLabel = when (timeWindow) { 1 -> "今天"; 7 -> "近7天"; 30 -> "近30天"; else -> "全部" }
             val listStillScanning = fsFullScanRunning || privateScanRunning ||
                 (ShizukuRepo.state(context).usable && cachedPrivate == null) || cachedFsFull == null
-            Text("${scopeLabel}新增 ${shown.size} 个文件${if (listStillScanning) " · 后台扫描中…" else ""} · ${if (grouped) "按来源分组" else sortLabel}",
-                fontSize = 11.sp, color = if (listStillScanning) BlueMain else GreySub,
+            Text("${scopeLabel}新增 ${shown.size} 个文件 · ${if (grouped) "按来源分组" else sortLabel}",
+                fontSize = 11.sp, color = GreySub,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp))
             if (grouped) {
                 GroupedFilesList(shown) { f -> openFile(context, File(f.path)) }
@@ -482,14 +476,8 @@ fun NewFilesTab() {
                         val stillScanning = fsFullScanRunning || privateScanRunning ||
                             (ShizukuRepo.state(context).usable && cachedPrivate == null) || cachedFsFull == null
                         if (stillScanning) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally,
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 48.dp)) {
-                                LoadingIndicator()
-                                Spacer(Modifier.height(12.dp))
-                                Text("还在扫描手机文件…", color = GreySub, fontSize = 14.sp)
-                                Spacer(Modifier.height(4.dp))
-                                Text("稍等片刻，找到的文件会自动出现", color = GreySub, fontSize = 12.sp)
-                            }
+                            FullScreenScanning("还在扫描手机文件",
+                                "找到的文件会自动出现，不用手动刷新")
                         } else {
                             EmptyHint("这个时间范围内没有新文件")
                         }

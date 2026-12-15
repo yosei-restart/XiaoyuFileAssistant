@@ -64,42 +64,46 @@ fun PcAccessScreen(onClose: () -> Unit) {
                 Column(Modifier.padding(20.dp)) {
                     Text(if (running) "● 服务运行中" else "○ 服务未启动",
                         fontSize = 16.sp, fontWeight = FontWeight.Bold,
-                        color = if (running) Color(0xFF16A34A) else GreySub)
+                        color = if (running) Color(0xFF16A34A) else Color(0xFFC62828))
+                    if (!running) {
+                        Spacer(Modifier.height(8.dp))
+                        Text("服务默认是关闭的——必须先点下方「启动服务」，否则手机和电脑都打不开这些地址。",
+                            fontSize = 13.sp, color = Color(0xFFC62828),
+                            fontWeight = FontWeight.Medium)
+                    }
                     Spacer(Modifier.height(12.dp))
-                    Text("电脑浏览器访问地址（点一下即复制，粘贴到浏览器即可）：",
+                    Text("电脑浏览器访问地址（有几个就试几个，能打开哪个用哪个；点一下即复制）：",
                         fontSize = 13.sp, color = GreySub)
                     Spacer(Modifier.height(6.dp))
-                    val usable = ipEntries.filter { it.label != "蜂窝" }
                     if (ipEntries.isEmpty()) {
                         Text("当前没检测到任何网络地址，请连 WiFi 或开热点后回到本页。",
                             fontSize = 13.sp, color = Color(0xFFC62828))
                     } else {
-                        ipEntries.forEach { entry ->
-                            val cellular = entry.label == "蜂窝"
+                        // 仅 UI 层排序：10.x 地址放最前（用户实测可用），其余保持原顺序。
+                        // 不改 NetCore.ipEntries 的判定逻辑，只重排展示。
+                        val shown = ipEntries.sortedByDescending { it.ip.startsWith("10.") }
+                        shown.forEachIndexed { idx, entry ->
                             val url = "http://${entry.ip}:${PcHttpServer.port}"
+                            val primary = idx == 0   // 第一条标"优先试"
                             Row(Modifier.fillMaxWidth().clickable { copy(url) }
-                                .background(if (cellular) Color(0xFFF5F5F5) else Color(0xFFF0F6FF),
+                                .background(if (primary) Color(0xFFE8F7EF) else Color(0xFFF0F6FF),
                                     RoundedCornerShape(10.dp))
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
                                     Text(url, fontSize = 18.sp, fontWeight = FontWeight.Bold,
-                                        color = if (cellular) GreySub else BlueMain)
-                                    Text("来源：${entry.label}${if (cellular) " · 电脑连不上，仅供识别" else if (!running) " · 启动服务后可用" else ""}",
-                                        fontSize = 11.sp, color = GreySub)
+                                        color = if (primary) Color(0xFF0F6E56) else BlueMain)
+                                    Text("${if (primary) "✅ 优先试 · " else "可试 · "}来源：${entry.label}${if (!running) " · 启动服务后可用" else ""}",
+                                        fontSize = 11.sp,
+                                        color = if (primary) Color(0xFF0F6E56) else GreySub)
                                 }
-                                if (!cellular) Icon(Icons.Filled.ContentCopy, "复制", tint = BlueMain)
+                                Icon(Icons.Filled.ContentCopy, "复制",
+                                    tint = if (primary) Color(0xFF0F6E56) else BlueMain)
                             }
                             Spacer(Modifier.height(8.dp))
                         }
                     }
-                    if (usable.isEmpty()) {
-                        Spacer(Modifier.height(4.dp))
-                        Text("现在只有蜂窝网络（10.x），电脑无法直接访问。请到「设置 → 个人热点」开启热点，电脑连上这个热点后回到本页，就会出现可复制的 http://192.168.43.x:${PcHttpServer.port} 地址。",
-                            fontSize = 13.sp, color = Color(0xFFC62828),
-                            fontWeight = FontWeight.Medium)
-                    }
-                    Text("电脑与手机连同一 WiFi；若电脑连手机热点，就用标「热点」的那条。若打不开：查电脑防火墙是否放行 ${PcHttpServer.port}、路由器是否开了「AP隔离」。",
+                    Text("上面每个地址都可以试——手机有多个网卡（WiFi、热点、VPN 等），哪个能在电脑浏览器打开就用哪个。若都打不开：查服务是否已启动、电脑防火墙是否放行 ${PcHttpServer.port}、路由器是否开了「AP隔离」。",
                         fontSize = 12.sp, color = GreySub)
                     Spacer(Modifier.height(18.dp))
                     Button(onClick = {

@@ -2,7 +2,7 @@
 
 ### 文件管理助手 — 安卓手机上一站式文件管理与深度清理工具
 
-[![License](https://img.shields.io/badge/License-%E9%9D%9E%E5%95%86%E4%B8%9A%20%E7%A6%81%E7%94%A8-orange.svg?style=flat-square)](LICENSE) [![Kotlin](https://img.shields.io/badge/Kotlin-1.9%2B-A97BFF.svg?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org) [![Jetpack Compose](https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4.svg?style=flat-square&logo=android&logoColor=white)](https://developer.android.com/jetpack/compose) [![Platform](https://img.shields.io/badge/Platform-Android%208.0%2B-3DDC84.svg?style=flat-square&logo=android&logoColor=white)](https://www.android.com) [![Version](https://img.shields.io/badge/Version-4.18-blue.svg?style=flat-square)](https://github.com/yosei-restart/XiaoyuFileAssistant/releases)
+[![License](https://img.shields.io/badge/License-%E9%9D%9E%E5%95%86%E4%B8%9A%20%E7%A6%81%E7%94%A8-orange.svg?style=flat-square)](LICENSE) [![Kotlin](https://img.shields.io/badge/Kotlin-1.9%2B-A97BFF.svg?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org) [![Jetpack Compose](https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4.svg?style=flat-square&logo=android&logoColor=white)](https://developer.android.com/jetpack/compose) [![Platform](https://img.shields.io/badge/Platform-Android%208.0%2B-3DDC84.svg?style=flat-square&logo=android&logoColor=white)](https://www.android.com) [![Version](https://img.shields.io/badge/Version-4.22-blue.svg?style=flat-square)](https://github.com/yosei-restart/XiaoyuFileAssistant/releases)
 
 **全盘扫描 · 毫秒级首屏 · 私有目录深挖 · PC 互传**
 
@@ -114,7 +114,7 @@
 **不插线，也能在电脑与手机间传文件**
 
 - 🚀 **快传分享**：App 内快速分享文件
-- 💻 **PC 访问**：同一 WiFi 下浏览器访问 `http://手机IP:8899`，支持自检与访问范围说明
+- 💻 **PC 访问**：同一 WiFi 或手机热点下浏览器访问 `http://手机IP:8899`，网页内可**按文件名全盘搜索并直接下载**；服务默认关闭需手动启动，多个网卡地址全部列出供逐个尝试，支持自检与访问范围说明
 - ☁️ **网盘入口 / 我的网络**：集成网盘入口与 FTP 客户端
 
 ### 🔑 Shizuku 私有目录深挖（可选）
@@ -131,7 +131,7 @@
 
 ### 方式一：直接下载 APK（推荐，零配置）
 
-前往 [Releases](https://github.com/yosei-restart/XiaoyuFileAssistant/releases) 页面下载最新版本的 `FileManagerAssistant_v4.18.apk`，安装到安卓 8.0 以上设备即可使用，**无需额外环境**。
+前往 [Releases](https://github.com/yosei-restart/XiaoyuFileAssistant/releases) 页面下载最新版本的 `FileManagerAssistant_v4.22.apk`，安装到安卓 8.0 以上设备即可使用，**无需额外环境**。
 
 ### 方式二：源码构建（可二次开发）
 
@@ -147,7 +147,7 @@ cd XiaoyuFileAssistant
 app/build/outputs/apk/debug/app-debug.apk
 ```
 
-> 📖 包名 `com.laoyu.fileassistant`，当前版本 4.18（versionCode 58）
+> 📖 包名 `com.laoyu.fileassistant`，当前版本 4.22（versionCode 62）
 > 🏗️ 需要 JDK 17 + Gradle 8.9 + Android SDK（compileSdk 34）
 
 ---
@@ -180,10 +180,14 @@ app/build/outputs/apk/debug/app-debug.apk
 
 ### PC 访问
 
-1. 确保手机与电脑处于**同一 WiFi**
-2. 在 App 的 PC 访问页查看本机 IP 与端口（默认 `8899`）
-3. 电脑浏览器打开 `http://手机IP:8899`
-4. 页面内提供**自检按钮**与访问范围说明，连接失败时可先自检
+1. 手机与电脑连**同一 WiFi**，或电脑连**手机热点**
+2. 在 App 的 PC 访问页点「**启动服务**」（默认关闭，不启动则手机和电脑都打不开）
+3. 页面列出所有网卡地址（WiFi / 热点 / VPN 等），**每个都点一下试**，能打开哪个用哪个；`10.x` 地址会排在前面
+4. 电脑浏览器打开可用地址，如 `http://192.168.43.1:8899`
+5. 网页支持：浏览目录、下载文件、上传文件、**按文件名全盘搜索**（限 2 万目录 / 200 结果 / 8 秒，带跑马灯进度条）
+6. 连接失败先点页内**自检按钮**，再查电脑防火墙是否放行 `8899`、路由器是否开了「AP隔离」
+
+> 📌 后台扫描期间，App 列表顶部会常驻动态角标（转圈 + 呼吸文字 + 跑马点），找到的文件自动出现，无需手动刷新。
 
 ---
 

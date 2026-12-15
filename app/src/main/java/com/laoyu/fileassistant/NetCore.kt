@@ -168,7 +168,11 @@ object PcHttpServer {
 
             when (method) {
                 "GET" -> {
-                    if (path == "/" && !params.containsKey("p")) {
+                    if (params.containsKey("q")) {
+                        // 搜索：/?q=关键词 —— 限 2万目录/200 结果，防全盘卡死
+                        val kw = params["q"]?.trim().orEmpty()
+                        sendHtml(outs, if (kw.isEmpty()) dirHtml("/") else searchHtml(kw))
+                    } else if (path == "/" && !params.containsKey("p")) {
                         sendHtml(outs, dirHtml("/"))
                     } else {
                         val p = params["p"] ?: path.trimStart('/')
@@ -254,11 +258,22 @@ body{font-family:-apple-system,Arial,sans-serif;margin:0;padding:16px;background
 h1{font-size:18px}a{color:#2563eb;text-decoration:none}li{padding:10px;border-bottom:1px solid #eef1f6;background:#fff;margin:2px 0;border-radius:8px}
 .meta{color:#7a869a;font-size:12px}.up{background:#2563eb;color:#fff;padding:10px 16px;border:none;border-radius:8px}
 input[type=file]{padding:8px}button{cursor:pointer}
+/* 搜索跑马灯：点搜索后立刻显示，服务端返回新页面后自动消失 */
+#searchbar{display:none;height:5px;background:#dbeafe;border-radius:3px;overflow:hidden;margin:4px 0 12px}
+#searchbar i{display:block;width:35%;height:100%;background:#2563eb;border-radius:3px;animation:slide 1.1s linear infinite}
+@keyframes slide{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}
 </style></head><body>"""
 
     private fun dirHtml(path: String): String {
         val sb = StringBuilder(htmlHead("文件管理助手"))
         sb.append("<h1>📁 文件管理助手 · /${esc(path.trimStart('/'))}</h1>")
+        // 搜索框：整盘按文件名搜索
+        sb.append("""
+        <form action="/" method="get" onsubmit="document.getElementById('searchbar').style.display='block';document.getElementById('sbtn').disabled=true;document.getElementById('sbtn').textContent='搜索中…'" style="display:flex;gap:8px;margin-bottom:4px">
+          <input name="q" placeholder="🔍 搜索全机文件名" style="flex:1;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px">
+          <button type="submit" id="sbtn" class="up">搜索</button>
+        </form>
+        <div id="searchbar"><i></i></div>""".trimIndent())
         val f = safeFile(path)
         if (f == null || !f.isDirectory) {
             sb.append("<p>目录不存在</p>")
@@ -298,6 +313,53 @@ input[type=file]{padding:8px}button{cursor:pointer}
         }
         sb.append("</body></html>")
         return sb.toString()
+    }
+
+    /** 整盘文件名搜索：限 2万目录 / 200 结果 / 8秒超时，避免卡死；结果按修改时间倒序 */
+    private fun searchHtml(kw: String): String {
+        val sb = StringBuilder(htmlHead("搜索结果"))
+        sb.append("<h1>🔍 搜索「${esc(kw)}」</h1>")
+        sb.append("""<form action="/" method="get" onsubmit="document.getElementById('searchbar').style.display='block';document.getElementById('sbtn').disabled=true;document.getElementById('sbtn').textContent='搜索中…'" style="display:flex;gap:8px;margin-bottom:4px">
+          <input name="q" value="${esc(kw)}" style="flex:1;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px">
+          <button type="submit" id="sbtn" class="up">搜索</button></form>
+        <div id="searchbar"><i></i></div>""".trimIndent())
+        val hits = ArrayList<File>()
+        val stack = ArrayDeque<File>()
+        stack.add(root)
+        var visited = 0
+        val deadline = System.currentTimeMillis() + 8000
+        while (stack.isNotEmpty() && visited < 20000 && hits.size < 200 &&
+               System.currentTimeMillis() < deadline) {
+            val dir = stack.removeLast()
+            visited++
+            val children = try { dir.listFiles() } catch (_: Exception) { null } ?: continue
+            for (f in children) {
+                if (f.isDirectory) {
+                    if (f.canRead() && !shouldSkip(f.absolutePath)) stack.add(f)
+                } else if (f.name.contains(kw, true)) hits.add(f)
+            }
+        }
+        if (hits.isEmpty()) {
+            sb.append("<p>没找到匹配「${esc(kw)}」的文件（已扫 $visited 个目录）。</p>")
+        } else {
+            val truncated = if (visited >= 20000 || hits.size >= 200) "（已达上限，结果不全）" else ""
+            sb.append("<p class=meta>找到 ${hits.size} 个 · 扫了 $visited 个目录 $truncated</p>")
+            hits.sortByDescending { it.lastModified() }
+            for (h in hits) {
+                val rel = try { h.absolutePath.removePrefix(root.absolutePath) } catch (_: Exception) { h.name }
+                val relTrim = rel.trimStart('/')
+                val parent = relTrim.substringBeforeLast('/', "")
+                sb.append("<li>📄 <a href=\"/dl?p=${enc(relTrim)}\">${esc(h.name)}</a> <span class=meta>${FileItem.formatSize(h.length())} · /${esc(parent)}</span></li>")
+            }
+        }
+        sb.append("<p><a href=\"/\">⬅ 返回文件列表</a></p></body></html>")
+        return sb.toString()
+    }
+
+    private fun shouldSkip(path: String): Boolean {
+        val p = path.lowercase(Locale.ROOT)
+        return p.contains("/android/data") || p.contains("/android/obb") ||
+            p.contains("/android/sandbox") || p.contains("/data/")
     }
 
     private fun okHtml(msg: String) = "${htmlHead("文件管理助手")}<h1>$msg</h1><p><a href=\"/\">返回文件列表</a></p></body></html>"
