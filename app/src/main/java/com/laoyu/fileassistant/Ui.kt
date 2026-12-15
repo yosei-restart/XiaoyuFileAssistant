@@ -1230,6 +1230,7 @@ var apkSortMode by mutableIntStateOf(0)      // 安装包页
 var favSortMode by mutableIntStateOf(0)      // 收藏页
 var searchSortMode by mutableIntStateOf(0)   // 全局搜索页
 var trashSortMode by mutableIntStateOf(0)    // 回收站
+var categorySortMode by mutableIntStateOf(0) // 分类详情页
 
 // ==================== 通用文件排序（列表类页面共用） ====================
 // mode: 0=时间↓ 1=时间↑ 2=名称↑ 3=名称↓ 4=大小↓ 5=大小↑ 6=类型

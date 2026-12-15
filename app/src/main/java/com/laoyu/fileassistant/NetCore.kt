@@ -95,11 +95,11 @@ object PcHttpServer {
      */
     fun ipEntries(context: Context): List<IpEntry> = try {
         val out = LinkedHashMap<String, String>() // ip -> label
-        fun labelOf(name: String): String? {
+        fun labelOf(name: String): String {
             val n = name.lowercase(Locale.ROOT)
             return when {
                 n.contains("rmnet") || n.contains("ccmni") || n.contains("wwan") ||
-                    n.contains("cellular") || n.contains("data") -> null // 蜂窝，跳过
+                    n.contains("cellular") -> "蜂窝"
                 n.contains("ap") || n.contains("tether") || n.contains("hotspot") -> "热点"
                 n.startsWith("wlan") -> "WiFi"
                 n.startsWith("eth") -> "以太网"
@@ -110,13 +110,19 @@ object PcHttpServer {
         while (en.hasMoreElements()) {
             val ni = en.nextElement()
             if (!ni.isUp) continue
-            val label = labelOf(ni.name) ?: continue
+            val label = labelOf(ni.name)
             val ads = ni.inetAddresses
             while (ads.hasMoreElements()) {
                 val a = ads.nextElement()
                 val h = a.hostAddress ?: ""
                 if (a is Inet4Address && !a.isLoopbackAddress && !h.startsWith("169.254")) {
-                    if (!out.containsKey(h)) out[h] = label
+                    // 按 IP 段二次识别：热点常见 192.168.43.x / 172.20.10.x，蜂窝常见 10.x
+                    val finalLabel = when {
+                        label == "蜂窝" || h.startsWith("10.") -> "蜂窝"
+                        h.startsWith("192.168.43.") || h.startsWith("172.20.10.") -> "热点"
+                        else -> label
+                    }
+                    if (!out.containsKey(h)) out[h] = finalLabel
                 }
             }
         }
@@ -129,7 +135,7 @@ object PcHttpServer {
             }
         }
         // 热点优先显示（电脑连热点场景），其次 WiFi/以太网
-        val order = mapOf("热点" to 0, "WiFi" to 1, "以太网" to 2, "局域网" to 3)
+        val order = mapOf("热点" to 0, "WiFi" to 1, "以太网" to 2, "局域网" to 3, "蜂窝" to 9)
         out.map { IpEntry(it.key, it.value) }.sortedBy { order[it.label] ?: 9 }
     } catch (_: Exception) { emptyList() }
 

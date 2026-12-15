@@ -556,7 +556,7 @@ fun CategoriesTab() {
 
     if (opened != null) {
         val kind = opened!!
-        val list = files.filter { it.kind == kind }
+        val list = sortFileItems(files.filter { it.kind == kind }, categorySortMode)
         val mediaGrid = kind == FileKind.IMAGE || kind == FileKind.VIDEO
         var gridMode by remember(kind) { mutableStateOf(true) }
         val listKey = list.joinToString("|") { it.path }
@@ -566,6 +566,7 @@ fun CategoriesTab() {
                 IconButton(onClick = { exitSelection(); opened = null }) { Icon(Icons.Filled.ArrowBack, "返回", tint = BlueMain) }
                 Text("${kind.emoji} ${kind.label}（${list.size}）", fontSize = 18.sp,
                     fontWeight = FontWeight.Bold, color = InkDark, modifier = Modifier.weight(1f))
+                SortButton(categorySortMode) { categorySortMode = it }
                 if (mediaGrid) {
                     IconButton(onClick = { gridMode = !gridMode }) {
                         Icon(if (gridMode) Icons.Filled.ViewList else Icons.Filled.GridView,

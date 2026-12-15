@@ -69,27 +69,37 @@ fun PcAccessScreen(onClose: () -> Unit) {
                     Text("电脑浏览器访问地址（点一下即复制，粘贴到浏览器即可）：",
                         fontSize = 13.sp, color = GreySub)
                     Spacer(Modifier.height(6.dp))
+                    val usable = ipEntries.filter { it.label != "蜂窝" }
                     if (ipEntries.isEmpty()) {
-                        Text("未检测到 WiFi / 热点地址。蜂窝数据（10.x）电脑无法访问，请连接 WiFi 或开启手机热点后再看本页，并重启一次服务。",
+                        Text("当前没检测到任何网络地址，请连 WiFi 或开热点后回到本页。",
                             fontSize = 13.sp, color = Color(0xFFC62828))
                     } else {
                         ipEntries.forEach { entry ->
+                            val cellular = entry.label == "蜂窝"
                             val url = "http://${entry.ip}:${PcHttpServer.port}"
                             Row(Modifier.fillMaxWidth().clickable { copy(url) }
-                                .background(Color(0xFFF0F6FF), RoundedCornerShape(10.dp))
+                                .background(if (cellular) Color(0xFFF5F5F5) else Color(0xFFF0F6FF),
+                                    RoundedCornerShape(10.dp))
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
-                                    Text(url, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = BlueMain)
-                                    Text("来源：${entry.label}${if (!running) " · 启动服务后可用" else ""}",
+                                    Text(url, fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                                        color = if (cellular) GreySub else BlueMain)
+                                    Text("来源：${entry.label}${if (cellular) " · 电脑连不上，仅供识别" else if (!running) " · 启动服务后可用" else ""}",
                                         fontSize = 11.sp, color = GreySub)
                                 }
-                                Icon(Icons.Filled.ContentCopy, "复制", tint = BlueMain)
+                                if (!cellular) Icon(Icons.Filled.ContentCopy, "复制", tint = BlueMain)
                             }
                             Spacer(Modifier.height(8.dp))
                         }
                     }
-                    Text("电脑与手机连同一 WiFi；若电脑连手机热点，就用标「热点」的那条。已自动隐藏蜂窝地址（10.x 电脑连不上）。若打不开：查电脑防火墙是否放行 ${PcHttpServer.port}、路由器是否开了「AP隔离」。",
+                    if (usable.isEmpty()) {
+                        Spacer(Modifier.height(4.dp))
+                        Text("现在只有蜂窝网络（10.x），电脑无法直接访问。请到「设置 → 个人热点」开启热点，电脑连上这个热点后回到本页，就会出现可复制的 http://192.168.43.x:${PcHttpServer.port} 地址。",
+                            fontSize = 13.sp, color = Color(0xFFC62828),
+                            fontWeight = FontWeight.Medium)
+                    }
+                    Text("电脑与手机连同一 WiFi；若电脑连手机热点，就用标「热点」的那条。若打不开：查电脑防火墙是否放行 ${PcHttpServer.port}、路由器是否开了「AP隔离」。",
                         fontSize = 12.sp, color = GreySub)
                     Spacer(Modifier.height(18.dp))
                     Button(onClick = {
