@@ -1,0 +1,42 @@
+# ===== 本机配置（含本机 SDK 绝对路径，禁止上传）=====
+local.properties
+
+# ===== 构建产物 / 缓存 =====
+.gradle/
+build/
+app/build/
+*.class
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+.cxx/
+captures/
+.externalNativeBuild/
+
+# ===== IDE / 编辑器 =====
+.idea/
+*.iml
+.vscode/
+*.swp
+
+# ===== APK 产物（体积大，走 Releases 分发，不进仓库）=====
+*.apk
+releases/
+
+# ===== 测试代码 / 测试脚本（不适用，禁止上传）=====
+app/src/test/
+tests/
+
+# ===== 备份 / 归档 / 临时文件 =====
+_backups/
+archive/
+*.jpg
+20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]_*/
+*.bak
+*.tmp
+
+# ===== 系统文件 =====
+.DS_Store
+Thumbs.db
+
+# ===== WorkBuddy 工作数据（非项目源码）=====
+.workbuddy/

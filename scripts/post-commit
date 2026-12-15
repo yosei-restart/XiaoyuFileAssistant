@@ -1,0 +1,13 @@
+#!/bin/sh
+# 小余文件助手：post-commit 自动推送钩子
+# 安装：cp scripts/post-commit .git/hooks/post-commit && chmod +x .git/hooks/post-commit
+# 作用：每次本地 git commit 后自动 push 到 origin 当前分支
+
+echo "[auto-push] 提交完成，正在推送到 origin ..."
+branch=$(git rev-parse --abbrev-ref HEAD)
+git push origin "$branch" 2>&1
+if [ $? -eq 0 ]; then
+  echo "[auto-push] ✓ 推送成功"
+else
+  echo "[auto-push] ✗ 推送失败（网络或凭证问题），请手动执行: git push origin $branch"
+fi
