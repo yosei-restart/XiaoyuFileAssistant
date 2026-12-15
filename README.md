@@ -2,7 +2,7 @@
 
 ### 文件管理助手 — 安卓手机上一站式文件管理与深度清理工具
 
-[![License](https://img.shields.io/badge/License-%E9%9D%9E%E5%95%86%E4%B8%9A%20%E7%A6%81%E7%94%A8-orange.svg?style=flat-square)](LICENSE) [![Kotlin](https://img.shields.io/badge/Kotlin-1.9%2B-A97BFF.svg?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org) [![Jetpack Compose](https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4.svg?style=flat-square&logo=android&logoColor=white)](https://developer.android.com/jetpack/compose) [![Platform](https://img.shields.io/badge/Platform-Android%208.0%2B-3DDC84.svg?style=flat-square&logo=android&logoColor=white)](https://www.android.com) [![Version](https://img.shields.io/badge/Version-4.16-blue.svg?style=flat-square)](https://github.com/yosei-restart/XiaoyuFileAssistant/releases)
+[![License](https://img.shields.io/badge/License-%E9%9D%9E%E5%95%86%E4%B8%9A%20%E7%A6%81%E7%94%A8-orange.svg?style=flat-square)](LICENSE) [![Kotlin](https://img.shields.io/badge/Kotlin-1.9%2B-A97BFF.svg?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org) [![Jetpack Compose](https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4.svg?style=flat-square&logo=android&logoColor=white)](https://developer.android.com/jetpack/compose) [![Platform](https://img.shields.io/badge/Platform-Android%208.0%2B-3DDC84.svg?style=flat-square&logo=android&logoColor=white)](https://www.android.com) [![Version](https://img.shields.io/badge/Version-4.17-blue.svg?style=flat-square)](https://github.com/yosei-restart/XiaoyuFileAssistant/releases)
 
 **全盘扫描 · 毫秒级首屏 · 私有目录深挖 · PC 互传**
 
@@ -131,7 +131,7 @@
 
 ### 方式一：直接下载 APK（推荐，零配置）
 
-前往 [Releases](https://github.com/yosei-restart/XiaoyuFileAssistant/releases) 页面下载最新版本的 `FileManagerAssistant_v4.16.apk`，安装到安卓 8.0 以上设备即可使用，**无需额外环境**。
+前往 [Releases](https://github.com/yosei-restart/XiaoyuFileAssistant/releases) 页面下载最新版本的 `FileManagerAssistant_v4.17.apk`，安装到安卓 8.0 以上设备即可使用，**无需额外环境**。
 
 ### 方式二：源码构建（可二次开发）
 
@@ -147,7 +147,7 @@ cd XiaoyuFileAssistant
 app/build/outputs/apk/debug/app-debug.apk
 ```
 
-> 📖 包名 `com.laoyu.fileassistant`，当前版本 4.16（versionCode 56）
+> 📖 包名 `com.laoyu.fileassistant`，当前版本 4.17（versionCode 57）
 > 🏗️ 需要 JDK 17 + Gradle 8.9 + Android SDK（compileSdk 34）
 
 ---

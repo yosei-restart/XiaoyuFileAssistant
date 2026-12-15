@@ -44,7 +44,6 @@ fun PcAccessScreen(onClose: () -> Unit) {
     var running by remember { mutableStateOf(PcHttpServer.running) }
     var checkResult by remember { mutableStateOf("") }
     val ipEntries = remember { PcHttpServer.ipEntries(context) }
-    val ip = PcHttpServer.localIp(context)
     fun copy(text: String) {
         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
         cm?.setPrimaryClip(android.content.ClipData.newPlainText("地址", text))
@@ -67,35 +66,31 @@ fun PcAccessScreen(onClose: () -> Unit) {
                         fontSize = 16.sp, fontWeight = FontWeight.Bold,
                         color = if (running) Color(0xFF16A34A) else GreySub)
                     Spacer(Modifier.height(12.dp))
-                    Text("网络状态", fontSize = 13.sp, color = GreySub)
-                    Text(if (ip.startsWith("未")) "未检测到 WiFi 连接，请启用无线网络"
-                         else "已连接 WiFi · 局域网 IP：$ip",
-                        fontSize = 14.sp, color = InkDark)
-                    Spacer(Modifier.height(16.dp))
-                    if (running) {
-                        Text("在电脑浏览器打开（点地址可复制）：", fontSize = 13.sp, color = GreySub)
-                        if (ipEntries.isEmpty()) {
-                            Text("未检测到 WiFi/热点地址。蜂窝数据（10.x）电脑无法直接访问，请连 WiFi 或开热点后重启服务。",
-                                fontSize = 13.sp, color = Color(0xFFC62828))
-                        }
+                    Text("电脑浏览器访问地址（点一下即复制，粘贴到浏览器即可）：",
+                        fontSize = 13.sp, color = GreySub)
+                    Spacer(Modifier.height(6.dp))
+                    if (ipEntries.isEmpty()) {
+                        Text("未检测到 WiFi / 热点地址。蜂窝数据（10.x）电脑无法访问，请连接 WiFi 或开启手机热点后再看本页，并重启一次服务。",
+                            fontSize = 13.sp, color = Color(0xFFC62828))
+                    } else {
                         ipEntries.forEach { entry ->
-                            val url = "${entry.ip}:${PcHttpServer.port}"
+                            val url = "http://${entry.ip}:${PcHttpServer.port}"
                             Row(Modifier.fillMaxWidth().clickable { copy(url) }
-                                .padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                .background(Color(0xFFF0F6FF), RoundedCornerShape(10.dp))
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
-                                    Text(url, fontSize = 19.sp, fontWeight = FontWeight.Bold, color = BlueMain)
-                                    Text("来源：${entry.label}", fontSize = 11.sp, color = GreySub)
+                                    Text(url, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = BlueMain)
+                                    Text("来源：${entry.label}${if (!running) " · 启动服务后可用" else ""}",
+                                        fontSize = 11.sp, color = GreySub)
                                 }
                                 Icon(Icons.Filled.ContentCopy, "复制", tint = BlueMain)
                             }
+                            Spacer(Modifier.height(8.dp))
                         }
-                        Spacer(Modifier.height(6.dp))
-                        Text("电脑与手机须连同一个 WiFi，或电脑连手机热点后选「热点」那条地址。已隐藏蜂窝数据地址（10.x 运营商内网，电脑连不上）。仍失败：查电脑防火墙是否放行 ${PcHttpServer.port}、路由器是否开了「AP隔离」，切换网络后重启一次服务。",
-                            fontSize = 12.sp, color = GreySub)
-                    } else {
-                        Text("启动后，可在电脑上通过浏览器管理本设备上的文件（无需数据线）。",
-                            fontSize = 13.sp, color = GreySub)
                     }
+                    Text("电脑与手机连同一 WiFi；若电脑连手机热点，就用标「热点」的那条。已自动隐藏蜂窝地址（10.x 电脑连不上）。若打不开：查电脑防火墙是否放行 ${PcHttpServer.port}、路由器是否开了「AP隔离」。",
+                        fontSize = 12.sp, color = GreySub)
                     Spacer(Modifier.height(18.dp))
                     Button(onClick = {
                         val r = if (running) { PcHttpServer.stop(); "服务已停止" } else PcHttpServer.start()
@@ -127,7 +122,7 @@ fun PcAccessScreen(onClose: () -> Unit) {
             listOf(
                 "1. 手机和电脑连接同一个 WiFi",
                 "2. 点上方「启动服务」",
-                "3. 电脑浏览器输入显示的地址（如 192.168.1.5:8899，前缀 http:// 可省略）",
+                "3. 点上方地址复制（已含 http:// 前缀），粘贴到电脑浏览器打开",
                 "4. 在网页里点文件夹浏览、点文件下载、或上传文件到手机",
                 "5. 用完点「停止服务」关闭，安全可控"
             ).forEach {

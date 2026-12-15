@@ -11,8 +11,8 @@ android {
         applicationId = "com.laoyu.fileassistant"
         minSdk = 26
         targetSdk = 34
-        versionCode = 56
-        versionName = "4.16"
+        versionCode = 57
+        versionName = "4.17"
     }
 
     buildTypes {
