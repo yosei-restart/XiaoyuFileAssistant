@@ -131,7 +131,7 @@
 
 ### 方式一：直接下载 APK（推荐，零配置）
 
-前往 [Releases](https://github.com/yosei-restart/XiaoyuFileAssistant/releases) 页面下载最新版本的 `文件管理助手_v4.15.apk`，安装到安卓 8.0 以上设备即可使用，**无需额外环境**。
+前往 [Releases](https://github.com/yosei-restart/XiaoyuFileAssistant/releases) 页面下载最新版本的 `FileManagerAssistant_v4.15.apk`，安装到安卓 8.0 以上设备即可使用，**无需额外环境**。
 
 ### 方式二：源码构建（可二次开发）
 
