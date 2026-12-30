@@ -4,13 +4,9 @@ local.properties
 # ===== 构建产物 / 缓存 =====
 .gradle/
 build/
-app/build/
 *.class
 *.jar
 !gradle/wrapper/gradle-wrapper.jar
-.cxx/
-captures/
-.externalNativeBuild/
 
 # ===== IDE / 编辑器 =====
 .idea/
@@ -26,12 +22,9 @@ releases/
 app/src/test/
 tests/
 
-# ===== 备份 / 归档 / 临时文件 =====
+# ===== 备份 / 历史截图 / 临时文件 =====
 _backups/
-archive/
-docs/历史截图/
-*.jpg
-20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]_*/
+docs/
 *.bak
 *.tmp
 
